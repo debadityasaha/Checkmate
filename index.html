@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Checkmate — The Chess Parlour</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="pieceGradWhite" cx="38%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#f2ecdd"/>
+      <stop offset="100%" stop-color="#d8cba9"/>
+    </radialGradient>
+    <radialGradient id="pieceGradBlack" cx="38%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#6b6b6e"/>
+      <stop offset="55%" stop-color="#403f42"/>
+      <stop offset="100%" stop-color="#19181a"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark">♞</span>
+    <div>
+      <h1>Checkmate</h1>
+      <div class="tag">A Chess Parlour</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <button class="icon-btn" id="soundToggle" title="Toggle sound">🔊</button>
+    <button class="icon-btn" id="themeToggle" title="Toggle light / dark theme">☾</button>
+    <div class="icon-wrap">
+      <button class="icon-btn" id="boardColorBtn" title="Board colors">🎨</button>
+      <div class="swatch-popover" id="swatchPopover"></div>
+    </div>
+    <button class="icon-btn" id="flipBtn" title="Flip board">⇅</button>
+  </div>
+</header>
+
+<main class="layout">
+  <div class="board-col">
+    <div class="mode-tabs">
+      <div class="mode-tab active" data-mode="bot">Play a Bot</div>
+      <div class="mode-tab" data-mode="local">Pass &amp; Play</div>
+      <div class="mode-tab" data-mode="online">Play Online</div>
+    </div>
+
+    <div class="player-strip" id="topStrip">
+      <div class="who"><div class="avatar">♟</div><span id="topName">Opponent</span></div>
+      <div class="captured" id="topCaptured"></div>
+      <div class="clock" id="topClock">10:00</div>
+    </div>
+
+    <div class="board-shell">
+      <div class="evalbar"><div class="fill" id="evalFill"></div><div class="tick" style="top:50%"></div></div>
+      <div class="board-frame">
+        <div class="brass"></div>
+        <div id="board"></div>
+      </div>
+    </div>
+
+    <div class="player-strip" id="bottomStrip">
+      <div class="who"><div class="avatar">♙</div><span id="bottomName">You</span></div>
+      <div class="captured" id="bottomCaptured"></div>
+      <div class="clock" id="bottomClock">10:00</div>
+    </div>
+
+    <div class="status-line" id="statusLine" role="status" aria-live="polite">White to move — set up your game on the right.</div>
+
+    <div class="predictions-panel" id="predictionsPanel" style="display:none;">
+      <div class="predictions-head">
+        <h3>Guessed Next Moves</h3>
+        <div class="nav-btns">
+          <button class="btn ghost" id="backBtn" disabled>⏮ Back</button>
+          <button class="btn ghost" id="nextBtn" disabled>Next ⏭</button>
+        </div>
+      </div>
+      <div id="predictionsList"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+
+    <!-- BOT SETUP -->
+    <div id="panel-bot">
+      <h3>Bot Match</h3>
+      <div class="row" style="margin-top:8px;">
+        <select id="botDifficulty">
+          <option value="1">Easy — casual</option>
+          <option value="2" selected>Medium — club player</option>
+          <option value="3">Hard — strong</option>
+          <option value="4">Expert — ruthless</option>
+        </select>
+      </div>
+      <div class="row">
+        <select id="botColor">
+          <option value="w">Play as White</option>
+          <option value="b">Play as Black</option>
+          <option value="random">Random color</option>
+        </select>
+      </div>
+      <div class="row"><select id="clockPreset">
+        <option value="0">No clock</option>
+        <option value="60,0">Bullet · 1 min</option>
+        <option value="180,2">Blitz · 3+2</option>
+        <option value="300,0">Blitz · 5 min</option>
+        <option value="600,0" selected>Rapid · 10 min</option>
+        <option value="1800,0">Rapid · 30 min</option>
+      </select></div>
+      <button class="btn primary wide" id="startBotBtn">Start Game</button>
+    </div>
+
+    <!-- LOCAL SETUP -->
+    <div id="panel-local" style="display:none;">
+      <h3>Pass &amp; Play</h3>
+      <p class="small" style="margin:6px 0 0;">Two players share this device. Board flips each move if you like.</p>
+      <div class="row" style="margin-top:8px;">
+        <select id="localFlip">
+          <option value="auto">Auto-flip each turn</option>
+          <option value="fixed">Fixed orientation</option>
+        </select>
+      </div>
+      <div class="row"><select id="clockPresetLocal">
+        <option value="0" selected>No clock</option>
+        <option value="180,2">Blitz · 3+2</option>
+        <option value="600,0">Rapid · 10 min</option>
+      </select></div>
+      <button class="btn primary wide" id="startLocalBtn">Start Game</button>
+    </div>
+
+    <!-- ONLINE SETUP -->
+    <div id="panel-online">
+      <h3>Play Online</h3>
+      <p class="small" style="margin:6px 0 8px;">Async online play — moves sync every few seconds, no need to stay on the same page at once.</p>
+      <div id="onlinePreJoin">
+        <input class="txt" id="onlineName" placeholder="Your name" style="margin-bottom:8px;">
+        <button class="btn primary wide" id="createRoomBtn">Create a Room</button>
+        <div class="divider" style="margin:12px 0;"></div>
+        <input class="txt" id="joinCodeInput" placeholder="Enter room code" style="margin-bottom:8px;text-transform:uppercase;">
+        <button class="btn wide" id="joinRoomBtn">Join a Room</button>
+      </div>
+      <div id="onlineInRoom" style="display:none;">
+        <div class="room-code" id="roomCodeDisplay">-----</div>
+        <p class="small" style="text-align:center;margin-top:8px;" id="onlineStatusText">Share this code with your friend.</p>
+        <button class="btn wide" id="copyCodeBtn" style="margin-top:8px;">Copy Code</button>
+        <button class="btn wide" id="leaveRoomBtn" style="margin-top:8px;">Leave Room</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- IN-GAME TOOLS (hidden until game starts) -->
+    <div id="gameTools" style="display:none;">
+      <div class="row">
+        <button class="btn wide" id="hintBtn">💡 Coach Hint</button>
+        <button class="btn wide" id="analyzeBtn">🔎 Analyze Game</button>
+      </div>
+      <div class="hint-box" id="hintBox" role="status" aria-live="polite"></div>
+
+      <div class="toggle-row" style="margin-top:12px;">
+        <span>Show my best moves</span>
+        <label class="switch"><input type="checkbox" id="radarToggle" checked><span class="slider"></span></label>
+      </div>
+
+      <div class="divider"></div>
+      <h3>Moves</h3>
+      <div id="movelist"></div>
+      <div class="small" id="openingName" style="margin-top:4px;"></div>
+
+      <div class="divider"></div>
+      <div class="row">
+        <button class="btn wide" id="resignBtn">Resign</button>
+        <button class="btn wide" id="drawBtn">Offer Draw</button>
+      </div>
+      <div class="row">
+        <button class="btn wide" id="pgnBtn">Copy PGN</button>
+        <button class="btn wide" id="fenBtn">Copy FEN</button>
+      </div>
+      <button class="btn ghost wide" id="newGameBtn">New Game</button>
+    </div>
+  </div>
+</main>
+
+<!-- Promotion modal -->
+<div class="modal-back" id="promoModal">
+  <div class="modal">
+    <h2>Promote Pawn</h2>
+    <p>Choose the piece your pawn becomes.</p>
+    <div class="promo-choices" id="promoChoices"></div>
+  </div>
+</div>
+
+<!-- Game over modal -->
+<div class="modal-back" id="overModal">
+  <div class="modal">
+    <h2 id="overTitle">Checkmate</h2>
+    <p id="overDesc">White wins by checkmate.</p>
+    <div class="row" style="justify-content:center;">
+      <button class="btn primary wide" id="overNewBtn">New Game</button>
+      <button class="btn wide" id="overReviewBtn">Review Board</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+if(typeof Chess === 'undefined'){
+  document.body.innerHTML = '<div style="padding:60px;text-align:center;font-family:sans-serif;color:#eee;background:#171210;min-height:100vh;">'
+    + '<h2>Could not load the chess engine library</h2><p>The chess.js library failed to load from the CDN. Please check your connection and reload the page.</p></div>';
+}
+</script>
+<script src="js/engine.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/state.js"></script>
+<script src="js/board.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/clocks.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/lifecycle.js"></script>
+<script src="js/online.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
